@@ -1,68 +1,137 @@
+# Crownify website: CI/CD to AWS EC2 (Nginx)
+#
+# Pull request to `main` -> only CI (checks) runs, nothing is deployed.
+# On every push to `main`:
+#   1. CI  - checks the site (files, images, phone/email) -> stops here if anything is wrong
+#   2. CD  - copies the site to EC2, takes a backup, swaps files in /usr/share/nginx/html
+#   3. Health check - if the new site does not respond correctly, the backup is restored automatically
+#
+# Required GitHub secrets (Settings -> Secrets and variables -> Actions):
+#   EC2_HOST     : 16.179.63.40
+#   EC2_USER     : ec2-user
+#   EC2_SSH_KEY  : full contents of the .pem key file (including BEGIN/END lines)
 
-name: Crownify CI-CD Pipeline
+name: Deploy Crownify Website
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-  workflow_dispatch:
+    branches: [main]
+  workflow_dispatch: # allows a manual "Run workflow" button in the Actions tab
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false # never cut a deploy halfway
 
 permissions:
   contents: read
 
 jobs:
-  CI:
-    name: Code Validation
+  check:
+    name: CI - Check website
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run pre-deploy checks
+        run: python scripts/check_site.py
 
-      - name: Validate Project Files
-        run: |
-          test -f index.html
-          test -d images
-          echo "Project files validation successful"
+  deploy:
+    name: CD - Deploy to EC2
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      WEB_ROOT: /usr/share/nginx/html
+      STAGING: /tmp/crownify-deploy
+    steps:
+      - uses: actions/checkout@v4
 
-      - name: Check Merge Conflicts
+      - name: Prepare SSH key
+        env:
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST: ${{ secrets.EC2_HOST }}
         run: |
-          if grep -nE '^(<<<<<<<|=======|>>>>>>>)' index.html; then
-            echo "Merge conflict markers found!"
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Build release folder (only website files)
+        run: |
+          mkdir -p release
+          cp index.html release/
+          cp -r images release/
+          echo "Release contents:"; ls -R release | head -50
+
+      - name: Upload release to server staging folder
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          SSH="ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes"
+          $SSH "$EC2_USER@$EC2_HOST" "command -v rsync >/dev/null || sudo dnf install -y rsync >/dev/null; rm -rf $STAGING && mkdir -p $STAGING"
+          rsync -az --delete -e "$SSH" release/ "$EC2_USER@$EC2_HOST:$STAGING/"
+
+      - name: Backup, swap files, health check (auto-rollback on failure)
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" \
+            WEB_ROOT="$WEB_ROOT" STAGING="$STAGING" COMMIT="${GITHUB_SHA::7}" 'bash -s' <<'REMOTE'
+          set -euo pipefail
+          STAMP=$(date +%Y%m%d-%H%M%S)
+          BACKUP_DIR=/home/$USER/site-backups/$STAMP
+          mkdir -p "$BACKUP_DIR"
+
+          echo "▶ Backing up current site to $BACKUP_DIR"
+          sudo cp -a "$WEB_ROOT/." "$BACKUP_DIR/"
+
+          echo "▶ Deploying commit $COMMIT"
+          # --delete removes old website files, but keeps Nginx's own files and SSL challenge folder
+          sudo rsync -a --delete \
+            --exclude '404.html' --exclude '50x.html' \
+            --exclude 'nginx-logo.png' --exclude 'poweredby.png' \
+            --exclude 'icons/' --exclude '.well-known/' \
+            "$STAGING/" "$WEB_ROOT/"
+          sudo find "$WEB_ROOT" -type d -exec chmod 755 {} \;
+          sudo find "$WEB_ROOT" -type f -exec chmod 644 {} \;
+
+          echo "▶ Health check"
+          sleep 2
+          healthy=true
+          curl -fsS --max-time 10 -o /tmp/crownify-health.html http://localhost/ || healthy=false
+          grep -q "crownifyhairwig@gmail.com" /tmp/crownify-health.html 2>/dev/null || healthy=false
+          rm -f /tmp/crownify-health.html
+          curl -fsS --max-time 10 -o /dev/null http://localhost/images/crownify-logo.webp || healthy=false
+
+          if [ "$healthy" != "true" ]; then
+            echo "✗ Health check failed - restoring backup $STAMP"
+            sudo rsync -a --delete "$BACKUP_DIR/" "$WEB_ROOT/"
             exit 1
           fi
-          echo "No merge conflict markers found"
 
-  CD:
-    name: Deploy Website
-    needs: CI
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+          echo "✓ Site is healthy"
+          # keep only the 5 newest backups
+          ls -1dt /home/$USER/site-backups/* | tail -n +6 | xargs -r rm -rf
+          rm -rf "$STAGING"
+          echo "$COMMIT deployed at $STAMP" | sudo tee "$WEB_ROOT/.deploy-version" >/dev/null
+          REMOTE
 
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
+      - name: Public check (crownifywig.com)
+        run: |
+          sleep 3
+          if curl -fsSL --max-time 20 -o live.html https://crownifywig.com/ && grep -q "crownifyhairwig@gmail.com" live.html; then
+            echo "✓ https://crownifywig.com is serving the new version"
+          else
+            echo "::warning::Server deploy passed, but https://crownifywig.com did not respond as expected. Check DNS/SSL."
+          fi
 
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    steps:
-      - name: Checkout Source Code
-        uses: actions/checkout@v4
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Website Artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: .
-
-      - name: Deploy Website
-        id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Clean up key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

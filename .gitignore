@@ -1,0 +1,6 @@
+# Never commit keys or zip bundles
+*.pem
+*.ppk
+*.zip
+.DS_Store
+Thumbs.db
