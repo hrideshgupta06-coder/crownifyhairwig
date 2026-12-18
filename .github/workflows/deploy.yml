@@ -105,10 +105,13 @@ jobs:
           echo "▶ Health check"
           sleep 2
           healthy=true
-          curl -fsS --max-time 10 -o /tmp/crownify-health.html http://localhost/ || healthy=false
+          # Ask Nginx on this server for the real domain (127.0.0.1), so the SSL/redirect rules are exercised too.
+          # (Plain http://localhost hits Certbot's catch-all block, which returns 404 by design.)
+          LOCAL="--resolve crownifywig.com:80:127.0.0.1 --resolve crownifywig.com:443:127.0.0.1"
+          curl -fsSL --max-time 15 $LOCAL -o /tmp/crownify-health.html http://crownifywig.com/ || healthy=false
           grep -q "crownifyhairwig@gmail.com" /tmp/crownify-health.html 2>/dev/null || healthy=false
           rm -f /tmp/crownify-health.html
-          curl -fsS --max-time 10 -o /dev/null http://localhost/images/crownify-logo.webp || healthy=false
+          curl -fsSL --max-time 15 $LOCAL -o /dev/null http://crownifywig.com/images/crownify-logo.webp || healthy=false
 
           if [ "$healthy" != "true" ]; then
             echo "✗ Health check failed - restoring backup $STAMP"
