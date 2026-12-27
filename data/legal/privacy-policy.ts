@@ -1,3 +1,4 @@
+import { env } from "../env";
 import { site } from "../site";
 import type { LegalDocument } from "../types";
 import { businessIdentity } from "./common";
@@ -31,7 +32,14 @@ export const privacyPolicy: LegalDocument = {
             "**Privacy choice:** your cookie choice, saved only in your own browser.",
           ],
         },
-        "We do not use analytics, advertising or tracking tools on this website, and it has no user accounts or online payments.",
+        ...(env.gaId
+          ? [
+              "**Analytics, only with your permission:** Google Analytics records the pages you visit, taps on our call, email and WhatsApp buttons, the service chosen when a booking message is opened, and your approximate location, device and browser. We do not send it your name, phone number or message.",
+              "We do not use advertising tools on this website, and it has no user accounts or online payments.",
+            ]
+          : [
+              "We do not use analytics, advertising or tracking tools on this website, and it has no user accounts or online payments.",
+            ]),
       ],
     },
     {
@@ -48,6 +56,7 @@ export const privacyPolicy: LegalDocument = {
             "To reply to you and to arrange, confirm or change your appointment.",
             "To advise you on suitable hair systems and check for skin sensitivities you tell us about.",
             "To keep the website secure and working.",
+            ...(env.gaId ? ["To understand how the website is used and improve it, if you allow analytics."] : []),
             "To meet legal duties that apply to us.",
           ],
         },
@@ -61,7 +70,7 @@ export const privacyPolicy: LegalDocument = {
         {
           list: [
             "**WhatsApp (Meta)**, if you message us there.",
-            "**Google**, if you email us (our mailbox is with Gmail), open a Google Maps or review link, or allow the embedded map.",
+            `**Google**, if you email us${site.email.endsWith("@gmail.com") ? " (our mailbox is with Gmail)" : ""}, open a Google Maps or review link, or allow the embedded map${env.gaId ? " or analytics" : ""}.`,
             "**Amazon Web Services**, which hosts this website.",
           ],
         },

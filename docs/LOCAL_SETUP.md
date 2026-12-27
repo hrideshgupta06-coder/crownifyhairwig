@@ -30,7 +30,9 @@ Run every command below from the `crownifyhairwig` folder. If you see a `package
 npm install
 ```
 
-Do this once, and again whenever `package.json` changes. No passwords, keys or `.env` file are needed.
+Do this once, and again whenever `package.json` changes. No passwords or keys are needed.
+
+**Optional settings:** the phone number, WhatsApp number, email, social links and Google Analytics ID can be set in a file named `.env.local`. To create it, copy `.env.example` and rename the copy. The site also works without it, using the values in `data/`. Restart the site after changing it.
 
 ## 4. Start the site
 
@@ -90,6 +92,8 @@ Then open a pull request on GitHub. The checks run there without publishing anyt
 | "running scripts is disabled on this system" | PowerShell is blocking `npm`. Use Command Prompt, or type `npm.cmd` instead of `npm`. |
 | `node` or `npm` is not recognised | Install Node.js, then close and reopen the terminal. |
 | "Missing script" or no `package.json` found | You are in the wrong folder, or on a branch without the Next.js site. Check with `git branch`. |
+| "NEXT_PUBLIC_... is not valid" | A value in `.env.local` is typed wrongly. The message shows a correct example. |
+| A change to the phone, email or a social link in `data/` does not appear | `.env.local` has a value for it, and that value wins. Change it there or clear it. |
 | Port 3000 is already in use | Run `npm run dev -- -p 3001` and open http://localhost:3001. |
 | The build fails while loading fonts | The build downloads fonts from Google. Check your internet connection and try again. |
 | `npm run check` or `npm run preview` finds no pages | Run `npm run build` first. |

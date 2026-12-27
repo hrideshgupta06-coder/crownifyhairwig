@@ -174,7 +174,7 @@ export const reviews = {
 export const contact = {
   eyebrow: "Location & Timings",
   title: "Crownify Hair Wig Studio",
-  phoneLabel: "Phone / WhatsApp",
+  phoneLabel: site.whatsappIsPhone ? "Phone / WhatsApp" : "Phone",
   emailLabel: "Email",
   hoursLabel: "Studio Timings",
   mapsLabel: "Open in Google Maps",

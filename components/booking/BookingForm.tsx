@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { RichText } from "@/components/ui/RichText";
 import { booking } from "@/data/booking";
 import { site } from "@/data/site";
+import { trackEvent } from "@/lib/analytics";
 import { readableDate, today } from "@/lib/dates";
 import { fill } from "@/lib/fill";
 import { whatsappLink } from "@/lib/messages";
@@ -19,6 +20,7 @@ type RequiredField = "name" | "phone" | "date";
 type Errors = Partial<Record<RequiredField, string>>;
 
 const noSubscribe = () => () => {};
+const openWhatsapp = (link: string) => window.open(link, "_blank", "noopener,noreferrer");
 
 /** Checks the details, then opens WhatsApp with the finished message. */
 export function BookingForm() {
@@ -60,7 +62,8 @@ export function BookingForm() {
         time: read("time"),
       }),
     );
-    window.open(link, "_blank", "noopener,noreferrer");
+    openWhatsapp(link);
+    trackEvent("booking_whatsapp_opened", { service: read("service") });
     setSentLink(link);
   }
 
@@ -171,14 +174,14 @@ export function BookingForm() {
         {sentLink && (
           <>
             <p>{booking.sent.text}</p>
-            <a
-              href={sentLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-1 inline-block py-1 font-semibold text-gold-light underline underline-offset-2"
+            {/* A button, not a link: Google Analytics can record link addresses, and this one holds personal details. */}
+            <button
+              type="button"
+              onClick={() => openWhatsapp(sentLink)}
+              className="mt-1 py-1 font-semibold text-gold-light underline underline-offset-2"
             >
               {booking.sent.retryLabel}
-            </a>
+            </button>
           </>
         )}
       </div>

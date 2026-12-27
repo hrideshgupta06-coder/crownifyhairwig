@@ -1,4 +1,26 @@
-import type { ConsentCategory } from "./types";
+import { env } from "./env";
+import type { ConsentCategory, OptionalConsentId } from "./types";
+
+type OptionalCategory = ConsentCategory & { id: OptionalConsentId };
+
+/** Offered only when a Google Analytics ID is set. */
+const analytics: OptionalCategory = {
+  id: "analytics",
+  name: "Analytics",
+  description:
+    "Lets us use Google Analytics to count visits and see which pages and contact buttons are used. Google receives data such as your IP address and browser details, and sets cookies.",
+  required: false,
+};
+
+const maps: OptionalCategory = {
+  id: "maps",
+  name: "Google Maps",
+  description:
+    "Shows our studio on an embedded Google map. Google receives your IP address and may set its own cookies.",
+  required: false,
+};
+
+export const optionalCategories: OptionalCategory[] = env.gaId ? [analytics, maps] : [maps];
 
 export const consent = {
   /** Browser storage key. */
@@ -8,7 +30,9 @@ export const consent = {
   banner: {
     label: "Cookie consent",
     title: "Your privacy choices",
-    text: "We only use what the site needs to work. With your permission we also load Google Maps, which may set cookies and share data with Google. Read our [Cookie Policy](/cookie-policy/).",
+    text: env.gaId
+      ? "We only use what the site needs to work. With your permission we also use Google Analytics to understand visits and load Google Maps. Both can set cookies and share data with Google. Read our [Cookie Policy](/cookie-policy/)."
+      : "We only use what the site needs to work. With your permission we also load Google Maps, which may set cookies and share data with Google. Read our [Cookie Policy](/cookie-policy/).",
     accept: "Accept all",
     reject: "Reject all",
     manage: "Manage preferences",
@@ -26,13 +50,7 @@ export const consent = {
       description: "Remembers your privacy choice in your browser so we do not ask on every visit.",
       required: true,
     },
-    {
-      id: "maps",
-      name: "Google Maps",
-      description:
-        "Shows our studio on an embedded Google map. Google receives your IP address and may set its own cookies.",
-      required: false,
-    },
+    ...optionalCategories,
   ] satisfies ConsentCategory[],
   map: {
     title: "Crownify Hair Wig Studio on Google Maps",

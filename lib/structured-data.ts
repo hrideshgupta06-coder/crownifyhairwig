@@ -8,7 +8,10 @@ import type { PageSeo } from "@/data/types";
 const absolute = (path: string) => new URL(path, site.url).toString();
 
 export function businessSchema() {
-  const profiles = socialLinks.filter((link) => link.isProfile && link.href).map((link) => link.href);
+  const profiles = socialLinks
+    // A platform's home page is only a placeholder, not one of our profiles.
+    .filter((link) => link.isProfile && link.href && new URL(link.href).pathname !== "/")
+    .map((link) => link.href);
   return {
     "@context": "https://schema.org",
     "@type": businessType,

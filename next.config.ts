@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+// Checks the env settings first, so a typing mistake stops the build straight away.
+import "./data/env";
 
 const nextConfig: NextConfig = {
   output: "export",
