@@ -2,8 +2,8 @@
 #
 # Pull request to `main` -> only CI (checks) runs, nothing is deployed.
 # On every push to `main`:
-#   1. CI  - checks the site (files, images, phone/email) -> stops here if anything is wrong
-#   2. CD  - copies the site to EC2, takes a backup, swaps files in /usr/share/nginx/html
+#   1. CI  - type check, lint, build and site checks (links, images, phone/email) -> stops here if anything is wrong
+#   2. CD  - copies the built site (the out/ folder) to EC2, takes a backup, swaps files in /usr/share/nginx/html
 #   3. Health check - if the new site does not respond correctly, the backup is restored automatically
 #
 # Required GitHub secrets (Settings -> Secrets and variables -> Actions):
@@ -33,11 +33,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Build
+        run: npm run build
       - name: Run pre-deploy checks
-        run: python scripts/check_site.py
+        run: npm run check
+      - name: Save the built site for the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
 
   deploy:
     name: CD - Deploy to EC2
@@ -49,7 +66,11 @@ jobs:
       WEB_ROOT: /usr/share/nginx/html
       STAGING: /tmp/crownify-deploy
     steps:
-      - uses: actions/checkout@v4
+      - name: Download the built site
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: release
 
       - name: Prepare SSH key
         env:
@@ -60,13 +81,6 @@ jobs:
           printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-
-      - name: Build release folder (only website files)
-        run: |
-          mkdir -p release
-          cp index.html release/
-          cp -r images release/
-          echo "Release contents:"; ls -R release | head -50
 
       - name: Upload release to server staging folder
         env:
@@ -95,7 +109,7 @@ jobs:
           echo "▶ Deploying commit $COMMIT"
           # --delete removes old website files, but keeps Nginx's own files and SSL challenge folder
           sudo rsync -a --delete \
-            --exclude '404.html' --exclude '50x.html' \
+            --exclude '50x.html' \
             --exclude 'nginx-logo.png' --exclude 'poweredby.png' \
             --exclude 'icons/' --exclude '.well-known/' \
             "$STAGING/" "$WEB_ROOT/"

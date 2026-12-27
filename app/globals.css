@@ -1,0 +1,230 @@
+@import "tailwindcss";
+
+/* Design tokens. Tailwind turns each one into a CSS variable and matching classes. */
+@theme {
+  --color-obsidian: #090808;
+  --color-charcoal: #121010;
+  --color-surface: #181515;
+  --color-gold-light: #f3d97e;
+  --color-gold: #d4af37;
+  --color-gold-dark: #9e7b23;
+  --color-jaipur: #c2185b;
+  --color-jaipur-bright: #e91e63;
+  /* Pink for small text: closest shade to jaipur-bright that passes WCAG AA. */
+  --color-jaipur-text: #eb3673;
+  --color-whatsapp: #25d366;
+  --color-gmail: #c5221f;
+
+  --color-gray-100: #f3f4f6;
+  --color-gray-200: #e5e7eb;
+  --color-gray-300: #d1d5db;
+  --color-gray-400: #9ca3af;
+  /* Lightened from #6b7280 to pass WCAG AA on the dark backgrounds. */
+  --color-gray-500: #757c89;
+
+  --font-cinzel: var(--font-cinzel-face), serif;
+  --font-playfair: var(--font-playfair-face), serif;
+  --font-jakarta: var(--font-jakarta-face), sans-serif;
+  --default-font-family: var(--font-jakarta);
+}
+
+:root {
+  --header-height: 5rem;
+  --section-space: 3rem;
+  --gold-gradient: linear-gradient(135deg, #f3d97e 0%, #d4af37 50%, #9e7b23 100%);
+  --gold-gradient-hover: linear-gradient(135deg, #fbf0c4 0%, #e5c158 50%, #b38d2b 100%);
+  --gold-text-gradient: linear-gradient(135deg, #f3d97e 0%, #d4af37 48%, #9e7b23 82%, #f3d97e 100%);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --section-space: 5rem;
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-height) + 4px);
+    /* Set by the cookie banner so it never hides the focused element. */
+    scroll-padding-bottom: var(--consent-height, 0px);
+  }
+
+  body {
+    background-color: var(--color-obsidian);
+    color: var(--color-gray-100);
+    overflow-x: clip;
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-gold-light);
+    outline-offset: 3px;
+  }
+
+  ::placeholder {
+    color: var(--color-gray-500);
+    opacity: 1;
+  }
+}
+
+@utility text-gold-gradient {
+  background: var(--gold-text-gradient);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@utility bg-gold-gradient {
+  background: var(--gold-gradient);
+
+  &:hover {
+    background: var(--gold-gradient-hover);
+  }
+}
+
+@utility royal-bg {
+  background-color: var(--color-obsidian);
+  background-image:
+    radial-gradient(circle at 15% 20%, rgb(212 175 55 / 0.08) 0%, transparent 45%),
+    radial-gradient(circle at 85% 75%, rgb(194 24 91 / 0.08) 0%, transparent 45%),
+    linear-gradient(125deg, transparent 48%, rgb(212 175 55 / 0.04) 49.5%, rgb(243 217 126 / 0.06) 50%, transparent 51.5%);
+}
+
+@utility section-space {
+  padding-block: var(--section-space);
+}
+
+@utility gold-card {
+  border: 1px solid rgb(212 175 55 / 0.25);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.85), 0 0 16px rgb(212 175 55 / 0.04);
+  transition: all 0.3s ease;
+
+  &:hover {
+    border-color: rgb(243 217 126 / 0.65);
+    box-shadow: 0 18px 42px -12px rgb(0 0 0 / 0.95), 0 0 26px rgb(212 175 55 / 0.14);
+    transform: translateY(-4px);
+  }
+}
+
+@layer components {
+  /* Cards scroll sideways on phones and form a grid from 768px up. */
+  .swipe-row {
+    display: flex;
+    gap: 1rem;
+    margin-inline: -1rem;
+    padding: 0.25rem 1rem 0.75rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .swipe-row::-webkit-scrollbar {
+    display: none;
+  }
+  .swipe-row:focus-visible {
+    outline-offset: -3px;
+  }
+  .swipe-row > * {
+    /* Keeps visually hidden labels inside their card. */
+    position: relative;
+    flex: 0 0 82%;
+    scroll-snap-align: center;
+  }
+  .swipe-row-sm > * {
+    flex-basis: 70%;
+  }
+
+  @media (min-width: 48rem) {
+    .swipe-row {
+      display: grid;
+      margin-inline: 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+
+  .nav-dropdown-menu {
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    transition: all 0.22s ease;
+  }
+  .nav-dropdown:hover .nav-dropdown-menu,
+  .nav-dropdown[data-open="true"] .nav-dropdown-menu {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .comparison-slider {
+    appearance: none;
+    background: transparent;
+    cursor: ew-resize;
+    outline: none;
+    touch-action: pan-y;
+  }
+  .comparison-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 44px;
+    height: 600px;
+    background: transparent;
+    border: none;
+  }
+  .comparison-slider::-moz-range-thumb {
+    width: 44px;
+    height: 600px;
+    background: transparent;
+    border: none;
+  }
+  .comparison:has(:focus-visible) {
+    outline: 3px solid var(--color-gold-light);
+    outline-offset: 3px;
+  }
+
+  .faq-panel {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition: grid-template-rows 0.35s ease, visibility 0.35s;
+  }
+  .faq-panel[data-open="true"] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+  }
+
+  dialog::backdrop {
+    background: rgb(9 8 8 / 0.85);
+    backdrop-filter: blur(4px);
+  }
+
+  .legal-content a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* The cookie banner and floating buttons share the bottom of the screen. */
+  html[data-consent-open] .floating-actions {
+    visibility: hidden;
+  }
+  /* On the booking page they would cover the form, which has its own WhatsApp button. */
+  body:has(.booking-form) .floating-actions {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .gold-card:hover {
+    transform: none;
+  }
+}
