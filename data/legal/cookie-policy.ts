@@ -1,4 +1,5 @@
 import { consent } from "../consent";
+import { env } from "../env";
 import { site } from "../site";
 import type { LegalDocument } from "../types";
 
@@ -18,7 +19,7 @@ export const cookiePolicy: LegalDocument = {
       heading: "Necessary",
       blocks: [
         `We save one item in your browser's local storage, named “${consent.storageKey}”. It records your privacy choice and when you made it. It is not a cookie, it is not sent to us, and it stays until you clear your browser data.`,
-        "The website itself sets no cookies.",
+        "The website sets no cookies without your permission.",
       ],
     },
     {
@@ -28,12 +29,30 @@ export const cookiePolicy: LegalDocument = {
         "When it loads, Google receives data such as your IP address and browser details, and may set or read its own cookies. Google decides what those are and how long they last. See [Google's Privacy Policy](https://policies.google.com/privacy).",
       ],
     },
-    {
-      heading: "Analytics and marketing",
-      blocks: [
-        "We do not use analytics or marketing cookies. If that changes, we will update this page and ask for your consent first.",
-      ],
-    },
+    ...(env.gaId
+      ? [
+          {
+            heading: "Google Analytics (only with your permission)",
+            blocks: [
+              "If you allow analytics, we load Google Analytics to count visits and see which pages and contact buttons are used. Google receives data such as your IP address, the pages you visit, and your browser and device details.",
+              {
+                list: [
+                  "**_ga** tells one browser from another. It lasts up to 2 years.",
+                  `**_ga_${env.gaId.slice(2)}** remembers the current visit. It lasts up to 2 years.`,
+                ],
+              },
+              "Turning analytics off stops the measuring and deletes these cookies. Google's advertising features are switched off. We do not use marketing cookies.",
+            ],
+          },
+        ]
+      : [
+          {
+            heading: "Analytics and marketing",
+            blocks: [
+              "We do not use analytics or marketing cookies. If that changes, we will update this page and ask for your consent first.",
+            ],
+          },
+        ]),
     {
       heading: "Links that open other services",
       blocks: [

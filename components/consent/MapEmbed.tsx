@@ -3,11 +3,12 @@
 import { useRef } from "react";
 import { consent } from "@/data/consent";
 import { site } from "@/data/site";
+import { answerAll } from "@/lib/consent-store";
 import { useConsent } from "./ConsentProvider";
 
 /** The Google map is added to the page only after the visitor allows it. */
 export function MapEmbed() {
-  const { mapsAllowed, save } = useConsent();
+  const { choices, save } = useConsent();
   const container = useRef<HTMLDivElement>(null);
   const { map } = consent;
 
@@ -17,7 +18,7 @@ export function MapEmbed() {
       tabIndex={-1}
       className="min-h-[240px] overflow-hidden rounded-2xl border border-gold/30 bg-obsidian sm:min-h-[380px] lg:col-span-12"
     >
-      {mapsAllowed ? (
+      {choices.maps ? (
         <iframe
           title={map.title}
           src={site.maps.embed}
@@ -36,7 +37,8 @@ export function MapEmbed() {
               type="button"
               className="rounded-xl bg-gold-gradient px-6 py-3 text-sm font-bold text-obsidian"
               onClick={() => {
-                save(true);
+                // Allows the map only; anything not chosen yet stays off.
+                save({ ...answerAll(false), ...choices, maps: true });
                 container.current?.focus();
               }}
             >

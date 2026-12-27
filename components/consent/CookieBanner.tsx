@@ -3,11 +3,13 @@
 import { useEffect, useRef } from "react";
 import { RichText } from "@/components/ui/RichText";
 import { consent } from "@/data/consent";
+import type { ConsentChoices } from "@/data/types";
+import { answerAll } from "@/lib/consent-store";
 
 const choiceButton =
   "rounded-xl bg-gold-gradient px-5 py-3 text-sm font-bold text-obsidian";
 
-export function CookieBanner({ onSave, onManage }: { onSave: (maps: boolean) => void; onManage: () => void }) {
+export function CookieBanner({ onSave, onManage }: { onSave: (choices: ConsentChoices) => void; onManage: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const { banner } = consent;
 
@@ -41,10 +43,10 @@ export function CookieBanner({ onSave, onManage }: { onSave: (maps: boolean) => 
           </p>
         </div>
         <div className="grid grid-cols-2 gap-2.5 md:w-72">
-          <button type="button" className={choiceButton} onClick={() => onSave(true)}>
+          <button type="button" className={choiceButton} onClick={() => onSave(answerAll(true))}>
             {banner.accept}
           </button>
-          <button type="button" className={choiceButton} onClick={() => onSave(false)}>
+          <button type="button" className={choiceButton} onClick={() => onSave(answerAll(false))}>
             {banner.reject}
           </button>
           <button

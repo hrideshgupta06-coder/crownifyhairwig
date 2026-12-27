@@ -92,7 +92,9 @@ export interface LegalDocument {
   sections: LegalSection[];
 }
 
-export type ConsentCategoryId = "necessary" | "maps";
+export type OptionalConsentId = "analytics" | "maps";
+export type ConsentCategoryId = "necessary" | OptionalConsentId;
+export type ConsentChoices = Partial<Record<OptionalConsentId, boolean>>;
 
 export interface ConsentCategory {
   id: ConsentCategoryId;

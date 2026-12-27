@@ -3,28 +3,31 @@
 import type { FormEvent } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Icon } from "@/components/ui/Icon";
-import { consent } from "@/data/consent";
+import { consent, optionalCategories } from "@/data/consent";
+import type { ConsentChoices } from "@/data/types";
 import { ui } from "@/data/ui";
+import { answerAll } from "@/lib/consent-store";
 
 interface Props {
   open: boolean;
-  mapsAllowed: boolean;
-  onSave: (maps: boolean) => void;
+  choices: ConsentChoices;
+  onSave: (choices: ConsentChoices) => void;
   onClose: () => void;
 }
 
 const actionButton = "rounded-xl px-5 py-3 text-sm font-bold";
 
-export function PreferencesDialog({ open, mapsAllowed, onSave, onClose }: Props) {
+export function PreferencesDialog({ open, choices, onSave, onClose }: Props) {
   const { preferences, banner, categories } = consent;
 
-  const finish = (maps: boolean) => {
-    onSave(maps);
+  const finish = (next: ConsentChoices) => {
+    onSave(next);
     onClose();
   };
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    finish(new FormData(event.currentTarget).has("maps"));
+    const data = new FormData(event.currentTarget);
+    finish(Object.fromEntries(optionalCategories.map(({ id }) => [id, data.has(id)])));
   };
 
   return (
@@ -62,7 +65,7 @@ export function PreferencesDialog({ open, mapsAllowed, onSave, onClose }: Props)
                     name={category.id}
                     type="checkbox"
                     disabled={category.required}
-                    defaultChecked={category.required || mapsAllowed}
+                    defaultChecked={category.id === "necessary" || choices[category.id]}
                     aria-describedby={`consent-${category.id}-text`}
                     className="h-6 w-6 accent-gold"
                   />
@@ -76,10 +79,10 @@ export function PreferencesDialog({ open, mapsAllowed, onSave, onClose }: Props)
         </div>
 
         <div className="mt-6 grid grid-cols-2 gap-2.5">
-          <button type="button" className={`${actionButton} bg-gold-gradient text-obsidian`} onClick={() => finish(true)}>
+          <button type="button" className={`${actionButton} bg-gold-gradient text-obsidian`} onClick={() => finish(answerAll(true))}>
             {banner.accept}
           </button>
-          <button type="button" className={`${actionButton} bg-gold-gradient text-obsidian`} onClick={() => finish(false)}>
+          <button type="button" className={`${actionButton} bg-gold-gradient text-obsidian`} onClick={() => finish(answerAll(false))}>
             {banner.reject}
           </button>
           <button

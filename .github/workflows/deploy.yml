@@ -31,6 +31,16 @@ jobs:
   check:
     name: CI - Check website
     runs-on: ubuntu-latest
+    # Optional settings: Settings -> Secrets and variables -> Actions -> Variables tab.
+    # Anything not set there uses the value in the data/ folder.
+    env:
+      NEXT_PUBLIC_GA_ID: ${{ vars.NEXT_PUBLIC_GA_ID }}
+      NEXT_PUBLIC_PHONE: ${{ vars.NEXT_PUBLIC_PHONE }}
+      NEXT_PUBLIC_WHATSAPP: ${{ vars.NEXT_PUBLIC_WHATSAPP }}
+      NEXT_PUBLIC_EMAIL: ${{ vars.NEXT_PUBLIC_EMAIL }}
+      NEXT_PUBLIC_INSTAGRAM_URL: ${{ vars.NEXT_PUBLIC_INSTAGRAM_URL }}
+      NEXT_PUBLIC_FACEBOOK_URL: ${{ vars.NEXT_PUBLIC_FACEBOOK_URL }}
+      NEXT_PUBLIC_YOUTUBE_URL: ${{ vars.NEXT_PUBLIC_YOUTUBE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -123,7 +133,7 @@ jobs:
           # (Plain http://localhost hits Certbot's catch-all block, which returns 404 by design.)
           LOCAL="--resolve crownifywig.com:80:127.0.0.1 --resolve crownifywig.com:443:127.0.0.1"
           curl -fsSL --max-time 15 $LOCAL -o /tmp/crownify-health.html http://crownifywig.com/ || healthy=false
-          grep -q "crownifyhairwig@gmail.com" /tmp/crownify-health.html 2>/dev/null || healthy=false
+          grep -q "Crownify Hair Wig Studio" /tmp/crownify-health.html 2>/dev/null || healthy=false
           rm -f /tmp/crownify-health.html
           curl -fsSL --max-time 15 $LOCAL -o /dev/null http://crownifywig.com/images/crownify-logo.webp || healthy=false
 
@@ -143,7 +153,7 @@ jobs:
       - name: Public check (crownifywig.com)
         run: |
           sleep 3
-          if curl -fsSL --max-time 20 -o live.html https://crownifywig.com/ && grep -q "crownifyhairwig@gmail.com" live.html; then
+          if curl -fsSL --max-time 20 -o live.html https://crownifywig.com/ && grep -q "Crownify Hair Wig Studio" live.html; then
             echo "✓ https://crownifywig.com is serving the new version"
           else
             echo "::warning::Server deploy passed, but https://crownifywig.com did not respond as expected. Check DNS/SSL."

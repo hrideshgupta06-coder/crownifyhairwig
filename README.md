@@ -42,7 +42,7 @@ All text, links, image paths, SEO details and legal text are in `data/`. You sho
 | `gallery.ts` | Before/after sliders, showcase and studio photos |
 | `process.ts`, `faqs.ts`, `areas.ts` | Steps, questions and areas served |
 | `booking.ts` | Booking page labels, error messages, time slots and the WhatsApp message |
-| `social.ts` | Social icons in the footer. An icon appears once its address is filled in |
+| `social.ts` | Social icons in the footer. Replace the default Instagram, Facebook and YouTube addresses with your own |
 | `navigation.ts` | Header, mobile and footer links, and redirects from old `/#section` links |
 | `seo.ts` | Title, description and address of every main page |
 | `consent.ts` | Cookie banner and preferences |
@@ -55,11 +55,35 @@ Good to know:
 - Put new photos in `public/images/`, then add the path, a description (`alt`) and the real width and height in the data file.
 - Some details also appear inside sentences, such as the phone number in the `seo.ts` descriptions and opening hours in `faqs.ts` and `booking.ts`. Search `data/` for the old value when something changes.
 
-### Changing the phone number or email
+## Settings in the env file
 
-1. Update `data/site.ts`, then search `data/` for any other mentions.
-2. Update the expected values at the top of `scripts/check-site.mjs`.
-3. For an email change, also update the two `grep` checks in `.github/workflows/deploy.yml`. Otherwise the health check fails and the deployment is rolled back.
+These can be set without touching the code. Copy `.env.example` to `.env.local` and fill in what you need. **A value in the env file wins; an empty one uses the data file.**
+
+| Setting | Used for | Fallback |
+| --- | --- | --- |
+| `NEXT_PUBLIC_GA_ID` | Google Analytics ID, such as `G-ABC123XYZ9` | Analytics is off |
+| `NEXT_PUBLIC_PHONE` | Phone number and Call buttons | `data/site.ts` |
+| `NEXT_PUBLIC_WHATSAPP` | Number that receives bookings | `data/site.ts` |
+| `NEXT_PUBLIC_EMAIL` | Email address | `data/site.ts` |
+| `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_YOUTUBE_URL` | Footer icons | `data/social.ts` (for now, each platform's home page) |
+
+- `.env.local` works only on your computer. **For the live site**, add the same names in GitHub under **Settings → Secrets and variables → Actions → Variables**, then run the workflow again.
+- These values are public on the website. Never put passwords here.
+- Settings are read when the site is built, so rebuild after a change.
+- If you change the fallback phone or email in `data/site.ts`, update the matching values at the top of `scripts/check-site.mjs`.
+
+## Google Analytics
+
+Analytics starts only when `NEXT_PUBLIC_GA_ID` is set **and** the visitor allows it. Setting the ID also adds an Analytics choice to the cookie banner and updates the Privacy and Cookie Policies. Visitors who chose before are asked again.
+
+Besides page views, it records these events, without names or phone numbers:
+
+| Event | When |
+| --- | --- |
+| `booking_whatsapp_opened` | A valid booking form opens WhatsApp (includes the service) |
+| `whatsapp_click`, `phone_click`, `email_click` | A contact button is used |
+
+Page views when moving between pages rely on **Enhanced measurement**, which is on by default in Google Analytics.
 
 ## Change the design
 
@@ -93,9 +117,9 @@ The website does not store or send bookings. If the visitor does not press send 
 
 ## Cookie consent
 
-Google Maps is the only optional third-party content, and it loads only after the visitor allows it. The choice is saved in the visitor's browser and can be changed from **Cookie Settings** in the footer.
+Google Analytics (when set up) and Google Maps are optional, and each loads only after the visitor allows it. The choice is saved in the visitor's browser and can be changed from **Cookie Settings** in the footer.
 
-Before adding analytics or advertising, add a category to `data/consent.ts`, load the script only when that category is allowed, increase `version` so visitors are asked again, and update the Privacy and Cookie Policies. This also needs changes in `lib/consent-store.ts` and `components/consent/`.
+Before adding anything else, such as advertising, add a category to `data/consent.ts`, load it only when that category is allowed, and update the Privacy and Cookie Policies.
 
 ## Deployment
 

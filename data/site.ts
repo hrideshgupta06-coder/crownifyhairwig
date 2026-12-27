@@ -1,6 +1,16 @@
-/** Business details. Every page, link and structured-data block reads from here. */
-const phoneDigits = "918905013579";
-const email = "crownifyhairwig@gmail.com";
+import { env } from "./env";
+
+/**
+ * Business details. Every page, link and structured-data block reads from here.
+ * Phone, WhatsApp and email come from the env file when set there; the values below are the fallback.
+ */
+const phoneDigits = env.phone ?? "918905013579";
+const whatsappDigits = env.whatsapp ?? "918905013579";
+const email = env.email ?? "crownifyhairwig@gmail.com";
+
+/** Splits an Indian mobile number so it can be shown in two groups of five. */
+const indian = /^91(\d{5})(\d{5})$/.exec(phoneDigits);
+const phoneShort = indian ? `${indian[1]} ${indian[2]}` : `+${phoneDigits}`;
 
 export const site = {
   url: "https://crownifywig.com",
@@ -17,12 +27,13 @@ export const site = {
     height: 510,
   },
   phone: {
-    display: "+91 89050 13579",
-    short: "89050 13579",
+    display: indian ? `+91 ${phoneShort}` : phoneShort,
+    short: phoneShort,
     href: `tel:+${phoneDigits}`,
-    schema: "+91-8905013579",
+    schema: indian ? `+91-${indian[1]}${indian[2]}` : phoneShort,
   },
-  whatsappNumber: phoneDigits,
+  whatsappNumber: whatsappDigits,
+  whatsappIsPhone: whatsappDigits === phoneDigits,
   email,
   address: {
     full: "190/233, Sector-19, Near Saran Mata Temple, Pratap Nagar, Jaipur, Rajasthan 302033",

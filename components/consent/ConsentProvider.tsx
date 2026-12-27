@@ -1,15 +1,20 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { ConsentChoices } from "@/data/types";
 import { parseConsent, readConsent, saveConsent, subscribeConsent } from "@/lib/consent-store";
+import { Analytics } from "./Analytics";
 import { CookieBanner } from "./CookieBanner";
 import { PreferencesDialog } from "./PreferencesDialog";
 
 interface ConsentContextValue {
-  mapsAllowed: boolean;
-  save: (maps: boolean) => void;
+  /** Empty until the visitor has chosen, so nothing optional loads by default. */
+  choices: ConsentChoices;
+  save: (choices: ConsentChoices) => void;
   openPreferences: () => void;
 }
+
+const noChoices: ConsentChoices = {};
 
 const ConsentContext = createContext<ConsentContextValue | null>(null);
 
@@ -22,21 +27,22 @@ export function useConsent(): ConsentContextValue {
 export function ConsentProvider({ children }: { children: ReactNode }) {
   // undefined means "not known yet" (while the static HTML loads), so the banner does not flash.
   const raw = useSyncExternalStore<string | null | undefined>(subscribeConsent, readConsent, () => undefined);
-  const choice = useMemo(() => parseConsent(raw ?? null), [raw]);
+  const saved = useMemo(() => parseConsent(raw ?? null), [raw]);
   const [preferencesOpen, setPreferencesOpen] = useState(false);
 
   const openPreferences = useCallback(() => setPreferencesOpen(true), []);
   const closePreferences = useCallback(() => setPreferencesOpen(false), []);
-  const mapsAllowed = choice?.maps ?? false;
-  const value = useMemo(() => ({ mapsAllowed, save: saveConsent, openPreferences }), [mapsAllowed, openPreferences]);
+  const choices = saved ?? noChoices;
+  const value = useMemo(() => ({ choices, save: saveConsent, openPreferences }), [choices, openPreferences]);
 
   return (
     <ConsentContext.Provider value={value}>
-      {raw !== undefined && !choice && <CookieBanner onSave={saveConsent} onManage={openPreferences} />}
+      {raw !== undefined && !saved && <CookieBanner onSave={saveConsent} onManage={openPreferences} />}
       {children}
+      <Analytics />
       <PreferencesDialog
         open={preferencesOpen}
-        mapsAllowed={mapsAllowed}
+        choices={choices}
         onSave={saveConsent}
         onClose={closePreferences}
       />

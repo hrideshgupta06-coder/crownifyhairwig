@@ -6,7 +6,7 @@ export const pages = {
   home: {
     title: "Hair Patch & Men's Hair Wig in Pratap Nagar, Jaipur | Crownify Hair Wig Studio",
     description:
-      "Crownify Hair Wig Studio, Sector-19 Pratap Nagar, Jaipur: non-surgical men's hair patches, hair wigs, hair bonding, weaving, clipping & taping with 100% natural human hair. Private studio, open 10 AM – 10 PM all days. Call +91 89050 13579.",
+      `Crownify Hair Wig Studio, Sector-19 Pratap Nagar, Jaipur: non-surgical men's hair patches, hair wigs, hair bonding, weaving, clipping & taping with 100% natural human hair. Private studio, open 10 AM – 10 PM all days. Call ${site.phone.display}.`,
     path: "/",
     label: "Home",
   },
@@ -76,7 +76,7 @@ export const pages = {
   contact: {
     title: "Contact & Directions | Crownify Hair Wig Studio, Jaipur",
     description:
-      "Call or WhatsApp +91 89050 13579, email us, or visit 190/233, Sector-19, Pratap Nagar, Jaipur 302033. Open 10 AM – 10 PM all days.",
+      `Call ${site.phone.display}, message us on WhatsApp, email us, or visit 190/233, Sector-19, Pratap Nagar, Jaipur 302033. Open 10 AM – 10 PM all days.`,
     path: "/contact/",
     label: "Contact",
   },

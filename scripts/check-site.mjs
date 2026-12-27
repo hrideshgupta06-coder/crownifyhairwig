@@ -5,12 +5,18 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import nextEnv from "@next/env";
 
-const OUT = join(fileURLToPath(new URL("..", import.meta.url)), "out");
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const OUT = join(ROOT, "out");
+nextEnv.loadEnvConfig(ROOT, false, { info() {}, error: console.error });
 
-const EXPECTED_PHONE = "8905013579";
+// The env file wins, as on the site. The other values must match data/site.ts.
+const setting = (name, fallback) => process.env[name]?.trim() || fallback;
+
+const EXPECTED_PHONE = setting("NEXT_PUBLIC_PHONE", "8905013579").replace(/\D/g, "").slice(-10);
 const OLD_PHONES = ["9785588531", "97855 88531", "9805013579", "98050 13579"];
-const EXPECTED_EMAIL = "crownifyhairwig@gmail.com";
+const EXPECTED_EMAIL = setting("NEXT_PUBLIC_EMAIL", "crownifyhairwig@gmail.com");
 const REQUIRED = [
   "index.html",
   "404.html",
@@ -72,6 +78,8 @@ for (const page of pages) {
     }
   }
 }
+
+if (!setting("NEXT_PUBLIC_GA_ID")) console.log("Note: Google Analytics is off because NEXT_PUBLIC_GA_ID is empty.");
 
 if (errors.length) {
   console.error(`FAILED: ${errors.length} problem(s). Nothing should be deployed.`);
